@@ -26,7 +26,8 @@ const headerGradient = LinearGradient(
 final _moneyFormat = NumberFormat('#,##0.00');
 final _dateFormat = DateFormat('MMM d, yyyy');
 
-String money(double v) => '\$ ${_moneyFormat.format(v)}';
+String money(double v) =>
+    v < 0 ? '- \$ ${_moneyFormat.format(-v)}' : '\$ ${_moneyFormat.format(v)}';
 
 String shortDate(DateTime d) => _dateFormat.format(d);
 
