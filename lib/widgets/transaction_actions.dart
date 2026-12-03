@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models.dart';
 import '../services/db.dart';
 import '../theme.dart';
+import 'balance_guard.dart';
 
 /// Гүйлгээг устгах: баталгаажуулалт асууж, устгасны дараа "Буцаах" сонголт өгнө.
 Future<bool> deleteTransactionWithUndo(BuildContext context, TxModel tx,
@@ -28,6 +29,12 @@ Future<bool> deleteTransactionWithUndo(BuildContext context, TxModel tx,
       ),
     );
     if (ok != true) return false;
+  }
+  if (!context.mounted) return false;
+  // Орлого устгавал үлдэгдэл хасах руу орж болохгүй.
+  if (tx.isIncome &&
+      !await ensureBalance(context, tx.amount, label: 'Устгах орлого')) {
+    return false;
   }
   if (!context.mounted) return false;
   final messenger = ScaffoldMessenger.of(context);
@@ -109,6 +116,15 @@ class _EditSheetState extends State<_EditSheet> {
     }
     setState(() => _saving = true);
     try {
+      // Засварын дараа үлдэгдэл хасах руу орж болохгүй.
+      final old = widget.tx;
+      final oldEffect = old.isIncome ? old.amount : -old.amount;
+      final newEffect = _isIncome ? amount : -amount;
+      if (!await ensureBalance(context, oldEffect - newEffect,
+          label: 'Нэмэлт зарлага')) {
+        if (mounted) setState(() => _saving = false);
+        return;
+      }
       await Db.updateTransaction(widget.tx.id,
           title: title, amount: amount, isIncome: _isIncome, date: _date);
       if (mounted) Navigator.of(context).pop();

@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../services/db.dart';
 import '../theme.dart';
+import '../widgets/balance_guard.dart';
 import '../widgets/common.dart';
 
 /// Орлого / зарлагын гүйлгээ нэмэх ("Add Expense" дэлгэц).
@@ -93,6 +94,11 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
         _date.year, _date.month, _date.day, now.hour, now.minute, now.second);
     setState(() => _saving = true);
     try {
+      // Зарлага түрийвчний үлдэгдлээс хэтэрч болохгүй.
+      if (!_isIncome && !await ensureBalance(context, amount)) {
+        if (mounted) setState(() => _saving = false);
+        return;
+      }
       await Db.addTransaction(
         title: title,
         amount: amount,
