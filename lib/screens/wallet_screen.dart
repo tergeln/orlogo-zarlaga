@@ -73,8 +73,14 @@ class _WalletScreenState extends State<WalletScreen> {
                         builder: (_) => const ConnectWalletScreen())),
                   ),
                   const SizedBox(width: 56),
-                  _circleAction(Icons.qr_code_2, 'Төлбөр',
-                      () => setState(() => _tab = 1)),
+                  _circleAction(Icons.qr_code_2, 'Төлбөр', () {
+                    // Шинэ төлбөр нэмэх цонх, нэмсэн төлбөр харагдахаар таб солино.
+                    setState(() => _tab = 1);
+                    showDialog<void>(
+                      context: context,
+                      builder: (_) => const _AddBillDialog(),
+                    );
+                  }),
                 ],
               ),
               const SizedBox(height: 30),

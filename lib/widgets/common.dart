@@ -248,15 +248,12 @@ class PageScaffold extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
                 Expanded(
-                  child: Container(
-                    width: double.infinity,
+                  child: Material(
+                    color: Colors.white,
                     clipBehavior: Clip.antiAlias,
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      borderRadius:
-                          BorderRadius.vertical(top: Radius.circular(36)),
-                    ),
-                    child: child,
+                    borderRadius:
+                        const BorderRadius.vertical(top: Radius.circular(36)),
+                    child: SizedBox(width: double.infinity, child: child),
                   ),
                 ),
               ],
