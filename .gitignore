@@ -55,3 +55,5 @@ bin/
 .idea/
 local.properties
 *.iml
+# Widget Preview related
+.widget_preview/
