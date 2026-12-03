@@ -95,6 +95,32 @@ class Db {
     });
   }
 
+  static Future<void> updateTransaction(
+    String id, {
+    required String title,
+    required double amount,
+    required bool isIncome,
+    required DateTime date,
+  }) {
+    return _user.collection('transactions').doc(id).update({
+      'title': title,
+      'amount': amount,
+      'type': isIncome ? 'income' : 'expense',
+      'date': Timestamp.fromDate(date),
+    });
+  }
+
+  /// Гүйлгээг устгаад, "Буцаах"-д хэрэгтэй өгөгдлийг буцаана.
+  static Future<Map<String, dynamic>?> deleteTransaction(String id) async {
+    final ref = _user.collection('transactions').doc(id);
+    final snap = await ref.get();
+    await ref.delete();
+    return snap.data();
+  }
+
+  static Future<void> restoreTransaction(String id, Map<String, dynamic> data) =>
+      _user.collection('transactions').doc(id).set(data);
+
   /// Түрийвч цэнэглэх: орлогын гүйлгээ болж хадгалагдана.
   static Future<void> topUp(double amount, String source) => addTransaction(
         title: 'Түрийвч цэнэглэлт',

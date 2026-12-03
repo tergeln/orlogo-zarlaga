@@ -6,6 +6,7 @@ import '../models.dart';
 import '../services/db.dart';
 import '../theme.dart';
 import 'motion.dart';
+import 'transaction_actions.dart';
 
 /// Доод цэсний идэвхтэй таб (0 нүүр, 1 статистик, 2 түрийвч, 3 профайл).
 final ValueNotifier<int> tabIndex = ValueNotifier<int>(0);
@@ -598,6 +599,28 @@ class TransactionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return Dismissible(
+      key: ValueKey('tx-${tx.id}'),
+      direction: DismissDirection.endToStart,
+      confirmDismiss: (_) => deleteTransactionWithUndo(context, tx),
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 22),
+        decoration: BoxDecoration(
+          color: AppColors.expense.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: const Icon(Icons.delete_outline, color: AppColors.expense),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => showEditTransactionSheet(context, tx),
+        child: _row(),
+      ),
+    );
+  }
+
+  Widget _row() {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(

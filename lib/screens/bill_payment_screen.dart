@@ -5,6 +5,7 @@ import '../services/db.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'bill_details_screen.dart';
+import 'connect_wallet_screen.dart';
 import 'receipt_screen.dart';
 
 /// Төлбөр баталгаажуулах ("Bill Payment" 1-р дэлгэц).
@@ -20,6 +21,46 @@ class BillPaymentScreen extends StatefulWidget {
 class _BillPaymentScreenState extends State<BillPaymentScreen> {
   bool _loading = false;
 
+  /// Үлдэгдэл хүрэлцэхгүй үед: дутуу дүнг харуулж, цэнэглэх товч санал болгоно.
+  Future<void> _lowBalance(double balance) async {
+    final missing = widget.bill.total - balance;
+    final topUp = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.account_balance_wallet_outlined,
+            color: AppColors.expense, size: 36),
+        title: const Text('Үлдэгдэл хүрэлцэхгүй'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AmountRow('Түрийвчний үлдэгдэл', money(balance)),
+            AmountRow('Төлөх дүн', money(widget.bill.total)),
+            const Divider(),
+            AmountRow('Дутуу', money(missing),
+                bold: true, valueColor: AppColors.expense),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Болих'),
+          ),
+          FilledButton.icon(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.primary),
+            icon: const Icon(Icons.add),
+            label: const Text('Цэнэглэх'),
+          ),
+        ],
+      ),
+    );
+    if (topUp == true && mounted) {
+      await Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const ConnectWalletScreen()),
+      );
+    }
+  }
+
   Future<void> _confirm() async {
     setState(() => _loading = true);
     try {
@@ -27,8 +68,8 @@ class _BillPaymentScreenState extends State<BillPaymentScreen> {
         final totals = await Db.totals();
         if (totals.balance < widget.bill.total) {
           if (!mounted) return;
-          showMessage(context,
-              'Түрийвчний үлдэгдэл хүрэлцэхгүй байна. Түрийвчээ цэнэглэнэ үү.');
+          setState(() => _loading = false);
+          await _lowBalance(totals.balance);
           return;
         }
       }

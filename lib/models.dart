@@ -11,12 +11,16 @@ class TxModel {
   final bool isIncome;
   final DateTime date;
 
+  /// Төлбөр төлснөөс үүссэн гүйлгээ бол баримтын id.
+  final String? receiptId;
+
   const TxModel({
     required this.id,
     required this.title,
     required this.amount,
     required this.isIncome,
     required this.date,
+    this.receiptId,
   });
 
   factory TxModel.fromDoc(QueryDocumentSnapshot<Map<String, dynamic>> d) {
@@ -27,6 +31,7 @@ class TxModel {
       amount: _num(m['amount']),
       isIncome: m['type'] == 'income',
       date: _date(m['date']),
+      receiptId: m['receiptId'] as String?,
     );
   }
 }
