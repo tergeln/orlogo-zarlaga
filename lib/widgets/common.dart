@@ -468,9 +468,30 @@ class BrandLogo extends StatelessWidget {
   final bool circle;
   const BrandLogo(this.name, {super.key, this.size = 50, this.circle = false});
 
+  /// Figma-аас авсан жинхэнэ логонууд.
+  static String? _asset(String n) {
+    if (n.contains('youtube')) return 'assets/logos/youtube.png';
+    if (n.contains('netflix')) return 'assets/logos/netflix.png';
+    if (n.contains('spotify')) return 'assets/logos/spotify.png';
+    if (n.contains('upwork')) return 'assets/logos/upwork.png';
+    if (n.contains('paypal')) return 'assets/logos/paypal.png';
+    return null;
+  }
+
+  static bool _isTransfer(String n) =>
+      n.contains('шилжүүлэг') || n.contains('transfer');
+
   Widget _mark() {
     final n = name.toLowerCase();
     final s = size * 0.52;
+    final asset = _asset(n);
+    if (asset != null) {
+      return Image.asset(asset,
+          width: s * 1.2,
+          height: s * 1.2,
+          fit: BoxFit.contain,
+          filterQuality: FilterQuality.medium);
+    }
     if (n.contains('youtube')) {
       return Container(
         width: s * 1.15,
@@ -536,6 +557,26 @@ class BrandLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Шилжүүлэг: Figma дээрх шиг дугуй профайл зураг.
+    if (_isTransfer(name.toLowerCase())) {
+      return Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: circle ? const Color(0xFFFAFAFA) : AppColors.tile,
+          shape: circle ? BoxShape.circle : BoxShape.rectangle,
+          borderRadius: circle ? null : BorderRadius.circular(8),
+        ),
+        child: ClipOval(
+          child: Image.asset('assets/logos/transfer.png',
+              width: size * 0.66,
+              height: size * 0.66,
+              fit: BoxFit.cover,
+              filterQuality: FilterQuality.medium),
+        ),
+      );
+    }
     return Container(
       width: size,
       height: size,

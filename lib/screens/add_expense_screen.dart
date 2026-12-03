@@ -32,7 +32,30 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
   String _name = _expenseNames.first;
   DateTime _date = DateTime.now();
   bool _saving = false;
+  bool _padOpen = true;
   final _amount = TextEditingController();
+
+  /// Figma дээрх тоон гарын товч дарагдахад дүнг шинэчилнэ.
+  void _onKey(String key) {
+    var t = _amount.text;
+    if (key == '⌫') {
+      if (t.isNotEmpty) t = t.substring(0, t.length - 1);
+    } else if (key == '.') {
+      if (!t.contains('.')) t = t.isEmpty ? '0.' : '$t.';
+    } else {
+      final dot = t.indexOf('.');
+      if (dot >= 0 && t.length - dot > 2) return; // 2 орноос илүү цент үгүй
+      if (t == '0') t = '';
+      if (t.replaceAll('.', '').length >= 9) return;
+      t = '$t$key';
+    }
+    setState(() {
+      _amount.value = TextEditingValue(
+        text: t,
+        selection: TextSelection.collapsed(offset: t.length),
+      );
+    });
+  }
   final _custom = TextEditingController();
 
   List<String> get _names => _isIncome ? _incomeNames : _expenseNames;
@@ -107,7 +130,27 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      body: Stack(
+      resizeToAvoidBottomInset: true,
+      body: Column(
+        children: [
+          Expanded(child: _form(context)),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            child: _padOpen
+                ? _NumberPad(
+                    onKey: _onKey,
+                    onDone: () => setState(() => _padOpen = false),
+                  )
+                : const SizedBox(width: double.infinity),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _form(BuildContext context) {
+    return Stack(
         children: [
           const HeaderBackground(height: 287),
           SafeArea(
@@ -198,6 +241,7 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                             const SizedBox(height: 10),
                             TextField(
                               controller: _custom,
+                              onTap: () => setState(() => _padOpen = false),
                               decoration: InputDecoration(
                                 hintText: 'Гүйлгээний нэр',
                                 isDense: true,
@@ -209,13 +253,12 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                           _label('ҮНИЙН ДҮН'),
                           TextField(
                             controller: _amount,
-                            keyboardType:
-                                const TextInputType.numberWithOptions(
-                                    decimal: true),
-                            inputFormatters: [
-                              FilteringTextInputFormatter.allow(
-                                  RegExp(r'[0-9.,]')),
-                            ],
+                            readOnly: true,
+                            showCursor: true,
+                            onTap: () {
+                              FocusScope.of(context).unfocus();
+                              setState(() => _padOpen = true);
+                            },
                             style: const TextStyle(
                                 color: AppColors.primary,
                                 fontWeight: FontWeight.w600),
@@ -242,7 +285,10 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                           ),
                           _label('ОГНОО'),
                           GestureDetector(
-                            onTap: _pickDate,
+                            onTap: () {
+                              setState(() => _padOpen = false);
+                              _pickDate();
+                            },
                             child: Container(
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 14, vertical: 14),
@@ -305,6 +351,101 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
               ],
             ),
           ),
+        ],
+    );
+  }
+}
+
+/// Figma дээрх iOS маягийн тоон гар.
+class _NumberPad extends StatelessWidget {
+  final ValueChanged<String> onKey;
+  final VoidCallback onDone;
+  const _NumberPad({required this.onKey, required this.onDone});
+
+  static const _letters = {
+    '2': 'ABC',
+    '3': 'DEF',
+    '4': 'GHI',
+    '5': 'JKL',
+    '6': 'MNO',
+    '7': 'PQRS',
+    '8': 'TUV',
+    '9': 'WXYZ',
+  };
+
+  Widget _key(String k) {
+    final isAction = k == '.' || k == '⌫';
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.all(3),
+        child: Material(
+          color: isAction ? Colors.transparent : Colors.white,
+          borderRadius: BorderRadius.circular(6),
+          elevation: isAction ? 0 : 1,
+          shadowColor: Colors.black38,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(6),
+            onTap: () {
+              HapticFeedback.selectionClick();
+              onKey(k);
+            },
+            child: SizedBox(
+              height: 46,
+              child: Center(
+                child: k == '⌫'
+                    ? const Icon(Icons.backspace_outlined,
+                        size: 22, color: AppColors.text)
+                    : Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(k,
+                              style: TextStyle(
+                                  fontSize: k == '.' ? 26 : 24,
+                                  height: 1.05,
+                                  color: AppColors.text)),
+                          if (_letters[k] != null)
+                            Text(_letters[k]!,
+                                style: const TextStyle(
+                                    fontSize: 9,
+                                    letterSpacing: 1.6,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.text)),
+                        ],
+                      ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    const rows = [
+      ['1', '2', '3'],
+      ['4', '5', '6'],
+      ['7', '8', '9'],
+      ['.', '0', '⌫'],
+    ];
+    return Container(
+      width: double.infinity,
+      color: const Color(0xFFD1D5DB),
+      padding: EdgeInsets.fromLTRB(
+          4, 2, 4, 6 + MediaQuery.of(context).padding.bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: onDone,
+              child: const Text('Болсон',
+                  style: TextStyle(
+                      color: AppColors.primary, fontWeight: FontWeight.w600)),
+            ),
+          ),
+          for (final r in rows) Row(children: [for (final k in r) _key(k)]),
         ],
       ),
     );
